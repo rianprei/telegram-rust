@@ -1,4 +1,21 @@
-# Telegram Rust 🦀
+<p align="center">
+  <img src="assets/logo.png" alt="Telegram Rust" width="160">
+</p>
+
+<h1 align="center">Telegram Rust 🦀</h1>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Rust-100%25_puro-orange?logo=rust&logoColor=white" alt="Rust">
+  <img src="https://img.shields.io/badge/sem_TDLib-sem_C%2B%2B-blue" alt="Sem TDLib">
+  <img src="https://img.shields.io/badge/Arch_Linux-1793D1?logo=archlinux&logoColor=white" alt="Arch Linux">
+  <img src="https://img.shields.io/badge/Android_16-3DDC84?logo=android&logoColor=white" alt="Android 16">
+  <img src="https://img.shields.io/badge/testes-776_passando-brightgreen" alt="776 testes">
+  <img src="https://img.shields.io/github/license/rianprei/telegram-rust" alt="Licença MIT">
+  <img src="https://img.shields.io/github/stars/rianprei/telegram-rust?style=flat" alt="Stars">
+  <img src="https://img.shields.io/github/forks/rianprei/telegram-rust?style=flat" alt="Forks">
+  <img src="https://img.shields.io/github/issues/rianprei/telegram-rust" alt="Issues">
+  <img src="https://img.shields.io/github/last-commit/rianprei/telegram-rust" alt="Último commit">
+</p>
 
 Cliente Telegram **100% Rust puro**, interface igual à do Telegram
 Desktop, para **Arch Linux** e **Android 16**.
