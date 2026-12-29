@@ -1,0 +1,40 @@
+[package]
+name = "telegram-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Núcleo do cliente Telegram em Rust puro: MTProto via grammers, sessão em arquivo, config local"
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+tokio = { workspace = true, features = ["net", "io-util"] }
+# MTProto 100% Rust. grammers-session sem sqlite-storage (libsql/C):
+# a sessão é persistida pelo nosso FileSession em JSON, com a feature
+# serde do grammers-session.
+grammers-client = { version = "0.12", default-features = false, features = ["fs"] }
+grammers-session = { version = "0.12", default-features = false, features = ["serde"] }
+# Transporte MTProxy próprio (obfuscated2 + secret) implementa o trait
+# Transport do grammers-mtproto — já era transitivo, agora direto.
+grammers-mtproto = "0.12"
+# Secret chats (E2E) 100% Rust puro: AES-IGE, SHA-1/256, MD5 (só
+# fingerprint de arquivo do protocolo), DH com num-bigint, RNG do SO.
+aes = "0.9"
+sha1 = "0.11"
+sha2 = "0.11"
+md5 = "0.8"
+hmac = "0.13"
+pbkdf2 = "0.13"
+num-bigint = "0.5"
+num-traits = "0.2"
+getrandom = "0.4"
+# Sinalização/protocolo de chamadas (1:1 V2 + group call), Rust puro,
+# sem TL: o core traduz de/para grammers em call_service.rs.
+telegram-calls = { path = "../calls" }
+# QR do login (matriz de módulos), Rust puro sem C; sem feature de
+# imagem — quem pinta é o egui.
+qrcode = { version = "0.15.0", default-features = false }
+# Thumbs de GIF (@gif devolve WebDocument https): mesmo stack do
+# miniapp — ureq + rustls com provider RustCrypto, sem OpenSSL/C.
+ureq = { version = "3", default-features = false, features = ["rustls-no-provider", "rustls-webpki-roots", "gzip"] }
+rustls-rustcrypto = "0.1.0-pre.0"

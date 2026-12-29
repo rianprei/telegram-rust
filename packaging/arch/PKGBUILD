@@ -1,0 +1,23 @@
+# Maintainer: Rian
+pkgname=telegram-rust
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Cliente Telegram 100% Rust puro (MTProto via grammers, UI egui estilo Telegram Desktop)"
+arch=('x86_64' 'aarch64')
+license=('MIT')
+depends=('libxkbcommon' 'libxkbcommon-x11' 'wayland' 'libglvnd')
+makedepends=('cargo' 'rust')
+source=()
+sha256sums=()
+
+build() {
+  cd "$startdir/../.."
+  cargo build --release --locked -p telegram-rust
+}
+
+package() {
+  cd "$startdir/../.."
+  install -Dm755 target/release/telegram-rust "$pkgdir/usr/bin/telegram-rust"
+  install -Dm644 packaging/telegram-rust.desktop \
+    "$pkgdir/usr/share/applications/telegram-rust.desktop"
+}

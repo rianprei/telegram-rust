@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Teste de Recursos</title>
+<style>
+  body { background: var(--tg-theme-bg-color); color: var(--tg-theme-text-color);
+         font-family: sans-serif; padding: 12px; margin: 0; }
+  #caixa { width: 60px; height: 60px; background: #2481cc; border-radius: 8px;
+           transition: opacity 300ms linear, transform 300ms linear; }
+  #caixa.apagada { opacity: 0.25; transform: scale(1.4) rotate(20deg); }
+  @keyframes pulso { from { opacity: 0.3; } to { opacity: 1; } }
+  #pulso { animation: pulso 1s linear infinite alternate; }
+  @media (max-width: 500px) { #midia { color: #ff0000; } }
+  @media (min-width: 501px) { #midia { color: #00aa00; } }
+  @media (prefers-color-scheme: dark) { #tema { color: #ffffff; } }
+</style>
+</head>
+<body>
+  <div id="status">iniciando</div>
+  <div id="midia">midia</div>
+  <div id="tema">tema</div>
+  <div id="caixa"></div>
+  <div id="pulso">pulso</div>
+  <canvas id="cv" width="120" height="80"></canvas>
+  <button id="btn">Alternar</button>
+<script>
+  var tg = window.Telegram.WebApp;
+  var out = [];
+  tg.ready();
+  // SecondaryButton + SettingsButton
+  tg.SecondaryButton.setText("Cancelar").setParams({ position: "right" }).show();
+  tg.SecondaryButton.onClick(function () { out.push("secondary"); });
+  tg.SettingsButton.show();
+  // Fullscreen (pedido; evento confirma)
+  tg.onEvent("fullscreenChanged", function () { out.push("fs:" + tg.isFullscreen); });
+  tg.requestFullscreen();
+  // Stubs honestos
+  out.push("bio:" + tg.BiometricManager.isBiometricAvailable);
+  tg.BiometricManager.init(function () { out.push("bioInit:" + tg.BiometricManager.isInited); });
+  tg.Accelerometer.start(function (ok) { out.push("accel:" + ok); });
+  tg.LocationManager.init(function () {
+    tg.LocationManager.getLocation(function (loc) { out.push("loc:" + loc); });
+  });
+  // CloudStorage (local cifrado/memória — ver contrato)
+  tg.CloudStorage.setItem("pontos", "42", function (err) {
+    out.push("cloudSet:" + err);
+    tg.CloudStorage.getItem("pontos", function (err2, value) {
+      out.push("cloudGet:" + value);
+      document.getElementById("status").textContent = out.join(" ");
+    });
+  });
+  // Canvas 2D: gradiente, path, texto, transformação
+  var ctx = document.getElementById("cv").getContext("2d");
+  var grad = ctx.createLinearGradient(0, 0, 120, 0);
+  grad.addColorStop(0, "#ff0000");
+  grad.addColorStop(1, "#0000ff");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 120, 80);
+  ctx.save();
+  ctx.translate(60, 40);
+  ctx.rotate(0.5);
+  ctx.fillStyle = "#ffffff";
+  ctx.beginPath();
+  ctx.arc(0, 0, 18, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+  ctx.fillStyle = "#000000";
+  ctx.font = "bold 14px sans-serif";
+  ctx.fillText("oi", 8, 20);
+  out.push("webgl:" + document.getElementById("cv").getContext("webgl"));
+  // fetch + XHR (handler do host decide; sem handler, rejeita)
+  fetch("/api/ping").then(function (r) { return r.text(); }).then(function (t) {
+    out.push("fetch:" + t);
+    document.getElementById("status").textContent = out.join(" ");
+  }).catch(function (e) {
+    out.push("fetchErro");
+    document.getElementById("status").textContent = out.join(" ");
+  });
+  var xhr = new XMLHttpRequest();
+  xhr.open("GET", "/api/ping");
+  xhr.onload = function () { out.push("xhr:" + xhr.status); };
+  xhr.onerror = function () { out.push("xhrErro"); };
+  xhr.send();
+  // matchMedia + rAF
+  out.push("mq:" + matchMedia("(max-width: 500px)").matches);
+  requestAnimationFrame(function () { out.push("raf"); });
+  document.getElementById("btn").addEventListener("click", function () {
+    document.getElementById("caixa").classList.toggle("apagada");
+  });
+  localStorage.setItem("ultimaVisita", "agora");
+  out.push("ls:" + localStorage.getItem("ultimaVisita"));
+</script>
+</body>
+</html>

@@ -1,0 +1,18 @@
+# Registro de advisories aceitos TEMPORARIAMENTE (cargo-deny).
+#
+# Nada aqui é ignore silencioso: cada aceite tem justificativa,
+# mitigação aplicada e condição de remoção. Revisar a cada rodada
+# do motor WASM; remover assim que a condição de remoção fechar.
+#
+# Resolvido em 2026-12-26: RUSTSEC-2026-0379 (CVE-2026-115889) e
+# RUSTSEC-2026-0380 (CVE-2026-115893) eram da linha EOL
+# cranelift-wasm/frontend/codegen 0.112.3. O tradutor WASM->CLIF
+# virou código próprio (crates/miniapp/src/wasm_translate/) sobre
+# cranelift-frontend/codegen/entity 0.139.1 (linha suportada);
+# `cargo tree --workspace` não tem mais nenhum cranelift 0.112.3,
+# então os dois ignores foram removidos. Os caps de tamanho do JIT
+# (br_table, orçamento de função, etc.) ficaram como defesa em
+# profundidade/recurso — ver constantes MAX_* em wasm_jit.rs.
+
+[advisories]
+ignore = []

@@ -1,0 +1,10 @@
+[package]
+name = "fixtures-real-runner"
+version = "0.1.0"
+edition = "2021"
+[dependencies]
+telegram-miniapp = { path = "../../crates/miniapp" }
+boa_engine = "0.20"
+[workspace]
+[patch.crates-io]
+boa_engine = { path = "../../vendor/boa_engine" }

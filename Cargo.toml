@@ -1,0 +1,66 @@
+[workspace]
+resolver = "2"
+members = ["crates/core", "crates/miniapp", "crates/calls", "crates/callmedia", "crates/app", "crates/android-app"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time"] }
+
+# telegram-rust: boa_engine vendorizado e patcheado (SAB externo/futex host).
+# Ver vendor/boa_engine/PATCH-TELEGRAM.md.
+[patch.crates-io]
+boa_engine = { path = "vendor/boa_engine" }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = true
+
+# Otimização medida (2026-12-25): pacotes frios em opt-level "s"
+# (tamanho), quentes (codecs/Boa/wasmi/crypto/egui) seguem em 3.
+# panic=abort NÃO: catch_unwind protege contra JS hostil do miniapp.
+[profile.release.package.grammers-client]
+opt-level = "s"
+[profile.release.package.grammers-session]
+opt-level = "s"
+[profile.release.package.grammers-tl-types]
+opt-level = "s"
+[profile.release.package.grammers-mtproto]
+opt-level = "s"
+[profile.release.package.grammers-mtsender]
+opt-level = "s"
+[profile.release.package.tokio]
+opt-level = "s"
+[profile.release.package.serde]
+opt-level = "s"
+[profile.release.package.serde_json]
+opt-level = "s"
+[profile.release.package.ureq]
+opt-level = "s"
+[profile.release.package.rustls]
+opt-level = "s"
+[profile.release.package.tungstenite]
+opt-level = "s"
+[profile.release.package.image]
+opt-level = "s"
+[profile.release.package.jiff]
+opt-level = "s"
+[profile.release.package.egui-winit]
+opt-level = "s"
+[profile.release.package.egui_glow]
+opt-level = "s"
+[profile.release.package.glutin]
+opt-level = "s"
+[profile.release.package.glutin-winit]
+opt-level = "s"
+[profile.release.package.winit]
+opt-level = "s"
+[profile.release.package.accesskit]
+opt-level = "s"

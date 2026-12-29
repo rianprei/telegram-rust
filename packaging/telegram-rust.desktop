@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Telegram Rust
+Comment=Cliente Telegram 100% Rust puro
+Exec=telegram-rust
+Icon=telegram
+Categories=Network;InstantMessaging;
+Terminal=false

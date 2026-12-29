@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Loja Demo</title>
+<style>
+  body { background: var(--tg-theme-bg-color); color: var(--tg-theme-text-color);
+         font-family: sans-serif; padding: 16px; margin: 0; }
+  h1 { font-size: 22px; margin: 0 0 4px 0; }
+  .sub { color: var(--tg-theme-hint-color); font-size: 14px; margin-bottom: 16px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .card { background: var(--tg-theme-secondary-bg-color); border-radius: 12px;
+          padding: 14px; }
+  .card .nome { font-weight: bold; font-size: 16px; }
+  .card .preco { color: var(--tg-theme-link-color); font-size: 15px; margin-top: 4px; }
+  .linha { display: flex; flex-direction: row; gap: 10px; margin-top: 16px;
+           align-items: center; }
+  button { background: var(--tg-theme-button-color); color: var(--tg-theme-button-text-color);
+           border-radius: 10px; padding: 12px; font-size: 16px; }
+  input { padding: 10px; border-radius: 10px; font-size: 15px; }
+  #status { margin-top: 14px; font-size: 14px; color: var(--tg-theme-hint-color); }
+  #motor { margin-top: 16px; font-size: 14px; color: var(--tg-theme-hint-color); }
+  canvas { margin-top: 8px; border-radius: 12px; width: 488px; max-width: 100%; height: 150px; display: block; }
+</style>
+</head>
+<body>
+  <h1>Loja Demo</h1>
+  <div class="sub" id="ola">Mini app rodando em Rust puro</div>
+  <div class="grid">
+    <div class="card"><div class="nome">Café</div><div class="preco">R$ 12</div></div>
+    <div class="card"><div class="nome">Pão de queijo</div><div class="preco">R$ 8</div></div>
+    <div class="card"><div class="nome">Suco</div><div class="preco">R$ 10</div></div>
+    <div class="card"><div class="nome">Bolo</div><div class="preco">R$ 15</div></div>
+  </div>
+  <div class="linha">
+    <input id="cupom" placeholder="Cupom">
+    <button id="aplicar">Aplicar</button>
+  </div>
+  <div id="status">Escolha um item e toque em Pedir.</div>
+  <div id="motor">Motor: WebGL + Worker + IndexedDB + WebAudio…</div>
+  <canvas id="gl" width="488" height="150"></canvas>
+<script>
+  var tg = window.Telegram.WebApp;
+  tg.ready();
+  tg.expand();
+  var nome = (tg.initDataUnsafe && tg.initDataUnsafe.user)
+    ? tg.initDataUnsafe.user.first_name : "visitante";
+  document.getElementById("ola").textContent = "Olá, " + nome + "!";
+  tg.MainButton.setText("Pedir agora");
+  tg.MainButton.show();
+  tg.MainButton.onClick(function () {
+    tg.HapticFeedback.impactOccurred("medium");
+    tg.sendData(JSON.stringify({ pedido: "cafe", cupom: document.getElementById("cupom").value }));
+  });
+  document.getElementById("aplicar").addEventListener("click", function () {
+    var cupom = document.getElementById("cupom").value;
+    document.getElementById("status").textContent =
+      cupom ? ("Cupom " + cupom + " aplicado") : "Digite um cupom.";
+    tg.showAlert("Cupom verificado");
+  });
+  // Motor novo: WebGL1 (triângulo gradiente), Worker, IndexedDB.
+  var motor = [];
+  function motorDone() {
+    document.getElementById("motor").textContent =
+      "Motor Rust puro: " + motor.join(" · ");
+  }
+  var gl = document.getElementById("gl").getContext("webgl");
+  if (gl) {
+    var vs = gl.createShader(gl.VERTEX_SHADER);
+    gl.shaderSource(vs, "attribute vec2 p; varying vec2 v;" +
+      "void main() { v = p; gl_Position = vec4(p, 0.0, 1.0); }");
+    gl.compileShader(vs);
+    var fs = gl.createShader(gl.FRAGMENT_SHADER);
+    gl.shaderSource(fs, "precision mediump float; varying vec2 v;" +
+      "void main() { gl_FragColor = vec4(0.16 + 0.5 * (v.x + 1.0) / 2.0," +
+      " 0.65, 0.85, 1.0); }");
+    gl.compileShader(fs);
+    var program = gl.createProgram();
+    gl.attachShader(program, vs);
+    gl.attachShader(program, fs);
+    gl.linkProgram(program);
+    gl.useProgram(program);
+    var buffer = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+    gl.bufferData(gl.ARRAY_BUFFER,
+      new Float32Array([0, 0.85, -0.85, -0.85, 0.85, -0.85]), gl.STATIC_DRAW);
+    var loc = gl.getAttribLocation(program, "p");
+    gl.enableVertexAttribArray(loc);
+    gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    gl.viewport(0, 0, 488, 150);
+    gl.clearColor(0.09, 0.13, 0.19, 1);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    motor.push("WebGL");
+  }
+  var worker = new Worker(URL.createObjectURL(new Blob([
+    "onmessage = function (e) { postMessage(e.data * 2); };"
+  ])));
+  worker.onmessage = function (e) {
+    motor.push("Worker " + e.data);
+    motorDone();
+  };
+  worker.postMessage(21);
+  var open = indexedDB.open("demo", 1);
+  open.onupgradeneeded = function (e) {
+    e.target.result.createObjectStore("kv");
+  };
+  open.onsuccess = function () {
+    var db = open.result;
+    var tx = db.transaction("kv", "readwrite");
+    tx.objectStore("kv").put("ok", "motor");
+    tx.oncomplete = function () {
+      var req = db.transaction("kv", "readonly").objectStore("kv").get("motor");
+      req.onsuccess = function () {
+        motor.push("IndexedDB " + req.result);
+        motorDone();
+      };
+    };
+  };
+  motor.push("WebAudio " + new AudioContext().sampleRate + "Hz");
+  motorDone();
+</script>
+</body>
+</html>

@@ -1,0 +1,37 @@
+[package]
+name = "telegram-calls"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Sinalização/protocolo de chamadas Telegram em Rust puro: group call (envelope JSON) e 1:1 V2 (DH + AES-CTR), sem TL e sem C"
+
+[features]
+default = []
+# Captura Wayland (zwlr_screencopy cru) e portal ScreenCast
+# (D-Bus cru + fd PipeWire): rustix só p/ sendmsg/recvmsg com
+# SCM_RIGHTS (fd do wl_shm pool / do PipeWire remote).
+screencast-wayland = ["dep:rustix"]
+screencast-portal = ["dep:rustix"]
+screencast-v4l2 = ["dep:v4l"]
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# Mesmas versões já usadas pelo telegram-core (Cargo.lock do workspace):
+# tudo Rust puro, nada de C.
+aes = "0.9"
+sha1 = "0.11"
+sha2 = "0.11"
+num-bigint = "0.5"
+num-traits = "0.2"
+getrandom = "0.4"
+# gzip da sinalização V3: backend miniz_oxide (Rust puro), sem zlib C.
+flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
+rustix = { version = "1", optional = true, features = ["net", "fs"] }
+v4l = { version = "0.14", optional = true }
+
+[lints.clippy]
+unwrap_used = "warn"
+expect_used = "warn"
+panic = "warn"
+

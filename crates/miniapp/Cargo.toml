@@ -1,0 +1,94 @@
+[package]
+name = "telegram-miniapp"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Motor mini-app (Telegram WebApp) subset 100% Rust puro: HTML/CSS/DOM próprios, JS via Boa, ponte WebApp por contrato"
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+# Motor JavaScript em Rust puro (sem V8/C++).
+boa_engine = "0.20"
+# Fetch HTTPS da página do mini app em Rust puro (rustls + webpki-roots,
+# sem OpenSSL/C). Só a página e recursos do mesmo host.
+ureq = { version = "3", default-features = false, features = ["rustls-no-provider", "rustls-webpki-roots", "gzip"] }
+# Provider TLS 100% Rust (RustCrypto) — sem aws-lc/ring (C/asm).
+rustls-rustcrypto = "0.1.0-pre.0"
+# CloudStorage local cifrado (Rust puro, RustCrypto) — ver storage.rs.
+chacha20poly1305 = "0.11"
+sha2 = "0.11"
+# WebSocket cliente (framing/handshake) em Rust puro — SEM feature de
+# TLS do tungstenite (nada de native-tls/OpenSSL): o TLS é nosso, via
+# rustls + provider RustCrypto abaixo (ver websocket.rs).
+tungstenite = { version = "0.29", default-features = false, features = ["handshake"] }
+# rustls direto p/ WS/SSE sobre socket pinado (anti-SSRF). Sem features
+# de provider (aws-lc/ring): provider explícito rustls-rustcrypto.
+rustls = { version = "0.23", default-features = false, features = ["std", "tls12"] }
+webpki-roots = "1"
+# WebAssembly em Rust puro: wasmi é interpretador (sem JIT/C/C++),
+# MIT/Apache-2.0. Sem a feature `wat` (a JS API recebe binário, não
+# texto WAT). `simd`+`memory64` ligados (Unity "WebAssembly 2023"
+# pede SIMD); threads/shared-memory e exception-handling NÃO existem
+# no wasmi 2.0 (ver src/wasm.rs) — declarados, não fingidos.
+wasmi = { version = "2.0", default-features = false, features = ["stable", "std", "validate", "simd", "memory64", "auto-dispatch", "hash-collections"] }
+# JIT WebAssembly via Cranelift puro (ver src/wasm_jit.rs e
+# src/wasm_translate/): tradutor WASM->CLIF PRÓPRIO (portado do
+# cranelift-wasm 0.112.3 EOL, Apache-2.0 WITH LLVM-exception)
+# sobre frontend/codegen 0.139.1, linha suportada — aposenta os
+# CVEs CVE-2026-115889/115893 da linha congelada. Árvore auditada:
+# sem cc/aws-lc/ring/openssl/capstone — build.rs do codegen só
+# gera código Rust (meta/ISLE/assembler-x64-meta); `disas`
+# (capstone/C) e `pulley`/`all-arch` NÃO ligados. `host-arch`
+# compila só o backend do alvo (x86_64 no desktop, aarch64 no
+# Android). wasmi segue como fallback.
+cranelift-codegen = { version = "0.139.1", default-features = false, features = ["std", "host-arch"] }
+cranelift-frontend = "0.139.1"
+cranelift-entity = "0.139.1"
+target-lexicon = "0.13"
+# wasmparser do tradutor próprio, com a feature `features` p/
+# controlar as propostas aceitas pelo JIT (memory64/EH ligados;
+# GC desligado -> fallback wasmi).
+wasmparser = { version = "0.217", default-features = false, features = ["validate", "features"] }
+# Vetor pequeno na pilha usado pelo tradutor (já estava na árvore
+# como transitiva; Rust puro, MIT/Apache-2.0).
+smallvec = "1"
+# Bindings do SO (mmap/mprotect/sigaction p/ código JIT, memória
+# linear com guard pages e recuperação de trap) — driver de SO,
+# não biblioteca C de terceiros; mesmo papel do cpal/glow.
+libc = "0.2"
+
+[features]
+# Saída de áudio real do WebAudio via cpal (FFI do SO, o mesmo já
+# aceito no callmedia p/ chamadas). Sem a feature o grafo renderiza
+# offline (testes/host sem device).
+webaudio-cpal = ["dep:cpal"]
+# Decode MP3/Ogg-Vorbis/FLAC/AAC/etc. do decodeAudioData/<audio> e
+# AAC do <video>/histórias via symphonia (Rust puro, sem opt-simd;
+# dependência obrigatória desde o <video> — a feature fica como
+# marcador p/ o host). WAV é parser próprio, sempre.
+webaudio-decode = []
+# Replay WebGL via glow (o mesmo contexto GL da egui/eframe).
+webgl-glow = ["dep:glow"]
+
+[dependencies.cpal]
+version = "0.18"
+optional = true
+
+[dependencies.symphonia]
+version = "0.6"
+default-features = false
+features = ["mp3", "ogg", "vorbis", "flac", "aac", "isomp4", "alac", "adpcm", "pcm"]
+# H.264 puro p/ <video> do mini app e histórias MP4 (BSD-2,
+# forbid(unsafe) no core; sem a feature `asm` = escalar puro).
+[dependencies.rusty_h264]
+version = "1.0"
+default-features = false
+features = ["std"]
+
+[dependencies.glow]
+version = "0.16"
+optional = true
+
+[dev-dependencies]
+boa_engine = "0.20"

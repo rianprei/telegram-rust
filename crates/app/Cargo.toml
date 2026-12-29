@@ -1,0 +1,67 @@
+[package]
+name = "telegram-rust"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Cliente Telegram 100% Rust puro, UI nativa egui igual ao Telegram Desktop (Arch Linux e Android 16)"
+
+[dependencies]
+telegram-core = { path = "../core" }
+# JSON de controle da chamada 1:1 (initialSetup/candidates/
+# negotiateChannels/mediaState) p/ o driver P2P; o core só cifra.
+telegram-calls = { path = "../calls" }
+jiff = "0.2"
+serde.workspace = true
+serde_json.workspace = true
+# Só decodificar avatar (jpeg/png) p/ textura egui — sem features pesadas.
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp", "gif"] }
+# Stickers animados, tudo Rust puro: TGS = Lottie gzipado
+# (flate2/miniz_oxide + raster tiny-skia), WebM = VP9 (rusty_vp9,
+# sem dependências) com demux EBML próprio p/ o canal alpha.
+flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
+tiny-skia = { version = "0.11", default-features = false, features = ["std", "simd"] }
+rusty_vp9 = "0.4"
+# Histórias MP4/H.264+AAC e <video> do mini app: demux/decoder
+# puros moram no telegram-miniapp (video.rs: rusty_h264 +
+# symphonia AAC, sem asm/opt-simd) — sem dep direta aqui.
+
+# Motor mini-app com WebAudio (cpal+decode symphonia) e replay
+# WebGL glow. No Android SEM webaudio-cpal de propósito: o host
+# AAudio do cpal enumera via JNI/ndk-context não inicializado e
+# panica (ver callmedia/src/audio_cpal.rs). Saída real Android do
+# WebAudio = hook start_render_playback do callmedia ou feature
+# webaudio-aaudio no miniapp (ver android/README.md); até ligar,
+# grafo renderiza offline e o ducking segue valendo.
+[target.'cfg(not(target_os = "android"))'.dependencies]
+telegram-miniapp = { path = "../miniapp", features = ["webaudio-cpal", "webaudio-decode", "webgl-glow"] }
+# Integração própria egui+glow+winit (src/runner.rs), SEM a
+# feature `links` do egui-winit que o eframe ligava e puxava
+# webbrowser/url/idna/ICU. open_url = xdg-open nosso.
+egui = { version = "0.33", default-features = false, features = ["bytemuck", "accesskit"] }
+egui-winit = { version = "0.33", default-features = false, features = ["clipboard", "wayland", "x11", "accesskit"] }
+egui_glow = { version = "0.33", default-features = false, features = ["wayland", "x11"] }
+glow = "0.16"
+glutin = { version = "0.32", default-features = false, features = ["egl", "glx", "wayland", "x11"] }
+glutin-winit = { version = "0.5", default-features = false, features = ["egl", "glx", "wayland", "x11"] }
+winit = { version = "0.30", default-features = false, features = ["rwh_06", "wayland", "x11"] }
+raw-window-handle = "0.6"
+# Mídia de chamada (Opus/WebRTC/AEC puros) + borda de áudio do SO
+# (único FFI): desktop cpal, Android AAudio via crate ndk.
+telegram-callmedia = { path = "../callmedia", features = ["audio", "camera"] }
+# Tray (StatusNotifierItem/DBusMenu) + notificações com clique via
+# D-Bus, Rust puro. Já estava na árvore (accesskit_unix); agora direto.
+zbus = "5"
+
+[target.'cfg(target_os = "android")'.dependencies]
+telegram-miniapp = { path = "../miniapp", features = ["webaudio-decode", "webgl-glow"] }
+egui = { version = "0.33", default-features = false, features = ["bytemuck"] }
+egui-winit = { version = "0.33", default-features = false, features = ["clipboard", "android-native-activity"] }
+egui_glow = { version = "0.33", default-features = false }
+glow = "0.16"
+glutin = { version = "0.32", default-features = false, features = ["egl"] }
+glutin-winit = { version = "0.5", default-features = false, features = ["egl"] }
+winit = { version = "0.30", default-features = false, features = ["rwh_06", "android-native-activity"] }
+raw-window-handle = "0.6"
+android-activity = "0.6"
+# `audio` no Android = AAudio direto (sem JNI/ndk-context).
+telegram-callmedia = { path = "../callmedia", features = ["audio"] }
